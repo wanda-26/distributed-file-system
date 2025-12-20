@@ -1,27 +1,67 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/0ek2UV58)
+Distributed Collaborative Document System (Docs++)
+Overview
+
+Docs++ is a multi-tier distributed document system implemented in C, designed to replicate the core collaborative features of Google Docs from scratch. The system enables multiple concurrent clients to interact with documents through a central coordinator while ensuring data consistency and system durability.
+
+System Architecture
+
+The system consists of three fundamental components communicating via TCP sockets:
+
+Naming Server (NM): Acts as the central hub, maintaining file-to-storage mappings and handling coordination between clients and storage nodes.
+
+Storage Servers (SS): Responsible for physical data persistence, sentence-level synchronization, and file retrieval.
+
+User Clients: Provide the interface for performing document operations such as creation, editing, and real-time streaming.
+
+Core Features
+
+Sentence-Level Concurrency: Implements a fine-grained locking mechanism where individual sentences are locked during edits, allowing multiple users to work on different parts of the same file simultaneously.
+
+Real-Time Streaming: Facilitates word-by-word content delivery directly from Storage Servers to Clients with a simulated 0.1-second delay for a dynamic user experience.
+
+Optimized Metadata Retrieval: Utilizes Tries, Hashmaps, and an LRU cache on the Naming Server to quickly locate files and metadata, targeting sub-linear O(N) search performance.
+
+Fault Tolerance: Features asynchronous replication where files are duplicated across storage nodes, supported by a heartbeat monitor to detect and handle server failures.
+
+Remote Command Execution: Allows users to execute file contents as shell commands on the Naming Server, with output piped directly back to the client.
+
+Bonus Functionality
+
+    Hierarchical Structures: Implemented folder and subfolder organization using a flattening technique for efficient storage.
+
+    Versioned Checkpoints: Supports saving and reverting document states using a version-based file system.
+
+    Access Management: Maintains a dedicated list to track and manage user requests for file permissions.
+
+Unique Factors
+
+    Load Balancing: Implements Round-Robin selection for Storage Servers to ensure even distribution of client requests and prevent server overwhelm.
+
+    Metadata Persistence: Ensures Naming Server resilience through a nm_metadata.dat backup file and custom signal handling for graceful shutdowns.
+
+    Robust Writes: Features a strict writing implementation involving sentence validation and sentence-level locking to maintain integrity.
+
+Technical Specifications & Assumptions
+
+    Storage Limit: The system is configured to support a maximum of 10 Storage Servers simultaneously.
+
+    Cache Capacity: The LRU cache is limited to 128 entries to balance memory usage and performance.
+
+    Buffer Management: File operations utilize a 4096-byte buffer for efficient chunk-based data processing.
+
+    Networking: The system assumes a connection backlog of 10 for handling simultaneous TCP handshakes.
+
+Getting Started
+Compilation
+
+The project requires the POSIX thread and real-time libraries. Use the following flags:
+gcc -pthread -lrt [other_files] -o Docs++
 
 
-Hi there!
-First compile the code, please use -pthread -lrt while compiling. Then run the name server on any device. To run the storage server, do ./<executable_name> <name_server_device_ip> <storage_server_device_ip> <storage_server_port>. Make sure name server and storage server are on the same network. The to run the client, do ./<executable_name> <name_server_device_ip> and you are good to go.
+Execution
 
-Our system makes these following assumptions:
-->Storage Server Limit: The Name Server (NM) is hardcoded to handle a maximum of 10 Storage Servers (SS) at once (#define MAX_STORAGE_SERVERS 10). This assumes a relatively small cluster size for this MVP.
-->Cache Size: The Least Recently Used (LRU) cache in the Name Server is strictly limited to 128 entries (#define MAX_CACHE_SIZE 128). If more than 128 files are accessed frequently, the system will incur performance penalties due to cache thrashing/eviction.
-->Connection Backlog: The listen() system call uses a backlog of 10. This assumes that no more than 10 clients will attempt to initiate a TCP handshake simultaneously, or some connections may be dropped under high burst loads.
-->Buffer Sizes: File operations use a buffer size of 4096 bytes (char buf[4096]) for reading and writing chunks. This assumes network packets and file chunks can be efficiently processed in 4KB blocks.
+    Start the Naming Server on your central device.
 
-We have implemented all the bonus features as well. We have used flattening to store hierarchical folder structures. We store version based files to implement checkpoints.  We store requests in a list. And for fault tolerance- we have implemented replication using backup storage server and to keep track of storage servers, we have a heartbeat monitor as well.
+    Start Storage Servers: ./ss_executable <naming_server_ip> <storage_server_ip> <storage_server_port>
 
-Some unique factors:
-->Round robin storage server selection.(Load Balancing so that no storage server gets overwhelmed).
-->Name server persistence/SIGINT handling for name server-nm_metadata.dat file for backup.
-->Robust WRITE implementation involving sentence validation and sentence level locking.
-
-Thank you!
-By,
-Sarah Roomi, Pranjal Garg <3
-
-
-{LLM CHAT LINKS: 
-https://gemini.google.com/share/d729f5d7f81b, https://gemini.google.com/share/d729f5d7f81b, https://gemini.google.com/share/646f56b5fc8e, https://gemini.google.com/share/c9a9620c7bf9, https://gemini.google.com/share/c9a9620c7bf9, https://gemini.google.com/share/ecb8253793e1, https://gemini.google.com/share/763e4e1dfbc9, https://gemini.google.com/share/923840f64106, https://gemini.google.com/share/8f924fd44aa4
-}
+    Start Clients: ./client_executable <naming_server_ip>
